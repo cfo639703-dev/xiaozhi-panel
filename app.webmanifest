@@ -1,0 +1,10 @@
+{
+  "name": "小智远程控制台",
+  "short_name": "小智控制台",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#092f42",
+  "background_color": "#eef4f6",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml"}]
+}

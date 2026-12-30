@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef4f6">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' wss://*.ala.cn-hangzhou.emqxsl.cn:8084; img-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>小智 · 远程控制台</title>
+<link rel="stylesheet" href="styles.css?v=3">
+<script defer src="mqtt.min.js"></script>
+<script defer src="panel.js?v=3"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+  <symbol id="waves" viewBox="0 0 24 24"><path d="M2 8q2-3 5 0t5 0 5 0 5 0M2 13q2-3 5 0t5 0 5 0 5 0M2 18q2-3 5 0t5 0 5 0 5 0"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6M6 12l-2 2a4.3 4.3 0 0 0 6 6l3-3m-2-10 3-3a4.3 4.3 0 0 1 6 6l-2 2"/></symbol>
+  <symbol id="drop" viewBox="0 0 24 24"><path d="M12 2C8 8 5 10 5 14a7 7 0 0 0 14 0c0-4-3-6-7-12ZM8.5 14q.1 2.5 2.5 3"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2 6.3 6.3m11.4 11.4 2.1 2.1m0-15.6-2.1 2.1M6.3 17.7l-2.1 2.1"/></symbol>
+  <symbol id="temp" viewBox="0 0 24 24"><path d="M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0ZM12 10v7m6-12h2m-2 4h1"/><circle cx="12" cy="17" r="1"/></symbol>
+  <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13-1q4 4 0 8m3-11q6 7 0 14"/></symbol>
+  <symbol id="servo" viewBox="0 0 24 24"><path d="M3 17a10 10 0 1 1 18 0M4 12h2m12 0h2M12 4v2m1 5 4-4"/><circle cx="12" cy="13" r="2"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+</svg>
+<section id="login" aria-labelledby="welcome">
+  <form id="loginForm" method="post">
+    <div class="loginHero">
+      <span class="mark"><svg><use href="#waves"/></svg></span>
+      <h1 id="welcome">小智控制台</h1>
+      <p>环境监测 · 语音对话 · 远程控制</p>
+    </div>
+    <div class="credentials">
+      <label id="hostRow" hidden>设备连接域名<input id="host" type="text" autocomplete="off" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="请使用管理员提供的完整链接" maxlength="253"></label>
+      <label>用户名<input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="请输入设备用户名" required maxlength="64"></label>
+      <label>密码<input id="password" name="password" autocomplete="current-password" type="password" placeholder="请输入设备密码" required maxlength="256"></label>
+      <p id="reason" role="alert"></p>
+      <button type="submit" class="primary" id="loginButton" disabled>登录</button>
+      <noscript>请在浏览器中启用 JavaScript 后再登录。</noscript>
+      <p class="hint">请使用管理员分配的设备账号。没有账号请联系管理员。</p>
+    </div>
+  </form>
+</section>
+<main id="dashboard" hidden>
+<header>
+  <div class="brand"><span class="mark"><svg><use href="#waves"/></svg></span><h1>小智控制台</h1></div>
+  <button id="connect"><svg><use href="#link"/></svg><span>退出登录</span></button>
+</header>
+<section class="sky" aria-label="环境监测">
+  <div class="line">
+    <h2>环境监测</h2><span id="state" role="status">未连接</span>
+  </div>
+  <div class="metrics">
+    <article><div><svg><use href="#temp"/></svg>探头温度</div><strong id="tempValue">--</strong><small>°C</small><p id="tempNote">等待探头</p></article>
+    <article><div><svg><use href="#drop"/></svg>土壤湿度</div><strong id="soilValue">--</strong><small id="soilUnit"></small><p id="soilNote">等待采样</p></article>
+    <article><div><svg><use href="#sun"/></svg>光照强度</div><strong id="lightValue">--</strong><small id="lightUnit"></small><p id="lightNote">等待采样</p></article>
+  </div>
+  <div class="line info"><span id="fresh">等待设备上报</span><button id="calibrate"><svg><use href="#tune"/></svg>传感器校准</button></div>
+</section>
+<div class="columns">
+  <section class="panel voice">
+    <div class="line"><h2><svg><use href="#waves"/></svg>语音对话</h2><span id="voiceState" role="status">未连接</span></div>
+    <div class="talkBox">
+      <button class="primary" id="talk" disabled><svg><use href="#waves"/></svg><span>开始对话</span></button>
+      <p id="voiceNote" class="hint">请先连接小智。</p>
+    </div>
+    <div class="line powerRow"><div><b>联网待机</b><p class="hint">保留光照上报和远程唤醒</p></div><button id="power" disabled>待机</button></div>
+  </section>
+  <section class="panel motor" hidden>
+    <div class="line"><h2><svg><use href="#servo"/></svg>舵机角度</h2><span id="lastAngle">未输出</span></div>
+    <div class="dial">
+      <svg viewBox="0 0 240 112" aria-hidden="true">
+        <path d="M22 105A98 98 0 0 1 218 105" class="track"/>
+        <path id="arc" d="M22 105A98 98 0 0 1 218 105" pathLength="100"/>
+        <path class="ticks" d="M35 105A85 85 0 0 1 205 105" pathLength="100"/>
+        <circle id="indicator" cx="120" cy="7" r="6"/>
+      </svg>
+      <div class="dialValue"><output id="angleValue" for="angle">90°</output><p id="pulse">1500 μs</p></div>
+    </div>
+    <div class="angles"><span>45°</span><button id="center">回中 90°</button><span>135°</span></div>
+    <input type="range" min="45" max="135" value="90" id="angle" aria-label="设定舵机角度">
+    <div class="actions"><button id="release">停止脉冲</button><button class="primary" id="move">执行转动</button></div>
+    <p id="motorHelp" class="hint">角度为目标值，实际位置取决于舵机。</p>
+  </section>
+  <section class="panel controls">
+    <h2><svg><use href="#tune"/></svg>小智设置</h2>
+    <div class="setting">
+      <div class="line"><label for="volume"><svg><use href="#audio"/></svg>扬声器音量</label><output for="volume" id="volumeValue">--</output></div>
+      <input id="volume" type="range" min="0" max="100" value="0">
+      <div class="line ends"><span>静音</span><span>100%</span></div>
+    </div>
+    <div class="setting">
+      <div class="line"><label for="brightness"><svg><use href="#sun"/></svg>屏幕亮度</label><output for="brightness" id="brightnessValue">--</output></div>
+      <input id="brightness" type="range" min="10" max="100" value="10">
+      <div class="line ends"><span>10%</span><span>100%</span></div>
+    </div>
+    <p class="hint">背光调节需要屏幕 BLK 接入 GPIO13。</p>
+  </section>
+</div>
+<footer class="line"><span>ESP32-S3 · 小智</span><button id="help">接线与使用</button></footer>
+</main>
+<div id="notice" role="status" hidden></div>
+<dialog id="cal">
+  <div class="line"><h2>两点校准</h2><button class="close" aria-label="关闭">×</button></div>
+  <p id="calHelp"></p>
+  <div id="pairs"></div>
+  <p class="hint">用同一模块分别采样两个参考状态，数字升高或降低均可。百分比是相对读数。</p>
+  <div class="actions"><button id="reset">清除校准</button><button id="save" class="primary">保存校准</button></div>
+</dialog>
+<dialog id="guide">
+  <div class="line"><h2>接线与使用</h2><button class="close" aria-label="关闭">×</button></div>
+  <h3>连接设备</h3>
+  <p>安卓浏览器可通过菜单「添加到主屏幕」创建快捷入口。浏览器可以缓存界面文件，连接小智仍需网络。</p>
+  <p>小智接入可上网的 Wi-Fi，手机可用流量。请将完整链接分享给获准使用的人，单独分配账号。</p>
+  <h3>语音对话与待机</h3>
+  <p>点「开始对话」，等状态变为「正在聆听」后，对着小智说话。声音经过小智原有的语音服务，手机仅收发控制指令和状态。点「结束对话」关闭本次语音连接。关闭网页不会立即结束对话。</p>
+  <p>待机会结束对话、暂停语音唤醒并关闭可调背光，Wi-Fi 继续工作。点「唤醒」或短按机身 BOOT 键即可恢复。断电后需要重新供电。</p>
+  <p>手机订阅 xiaozhi/s3-01/state，发布到 xiaozhi/s3-01/set。设备的权限相反。约每 5 秒更新，掉线后控制自动锁定。</p>
+  <h3>传感器</h3>
+  <p>FC-28 的 AO 接 GPIO1，光敏板 AO 接 GPIO2。两块采集板用 3.3 V，GND 共地，DO 空置。未校准时显示 ADC 原值，悬空输入也可能有读数。</p>
+  <p>确认是三线 DS18B20 后，DQ 接 GPIO17，DQ 和 3.3 V 之间接 4.7 kΩ 上拉电阻。按模块资料核对线序。</p>
+  <h3>舵机</h3>
+  <p>限适配 50 Hz 的位置舵机。信号接 GPIO21，按额定电压独立供电，电源负极和小智共地。先空载试回中。停止脉冲可能使舵机失去保持力。</p>
+</dialog>
+</body>
+</html>
